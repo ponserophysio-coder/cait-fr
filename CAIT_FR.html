@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CAIT Bilatéral – PDF fidèle (9 questions)</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569; --primary:#1e293b; --accent:#1ABC9C; --danger:#ef4444; --border:#e2e8f0; }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;padding:32px;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--bg);overflow:visible}
+    h1,h2{margin:0 0 12px}
+    .container{max-width:1100px;margin:0 auto}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(2,8,23,0.04)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .field{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+    label{font-weight:600;color:var(--primary)}
+    input[type="text"],input[type="number"],input[type="date"]{padding:12px 14px;border-radius:10px;border:1px solid var(--border);outline:none;font-size:15px;background:#fff}
+    .question{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;page-break-inside: avoid}
+    .q-title{font-weight:600;margin-bottom:12px}
+    .side-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    fieldset.side{border:1px dashed var(--border);border-radius:10px;padding:12px}
+    fieldset.side legend{font-weight:700;color:var(--primary);padding:0 6px}
+    .choices{display:grid;gap:6px;margin-top:6px}
+    .choices label{font-weight:500;color:var(--muted)}
+    .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+    .score-box{display:flex;align-items:center;justify-content:space-between;padding:16px;background:#f1f5f9;border:1px dashed var(--border);border-radius:12px}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfeff;color:#164e63;font-size:12px;font-weight:700}
+    .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+    button{appearance:none;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;transition:transform .05s ease;display:inline-flex;align-items:center;gap:8px}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-secondary{background:#0ea5e9;color:#fff}
+    .btn-reset{background:#e2e8f0;color:#0f172a}
+    .hint{font-size:13px;color:var(--muted);margin-top:6px}
+    .error{color:var(--danger);font-size:14px;margin-top:8px;display:none}
+    .footer{font-size:12px;color:var(--muted);margin-top:22px}
+    @media (max-width:900px){.row{grid-template-columns:1fr}.side-grid{grid-template-columns:1fr}.scores{grid-template-columns:1fr}}
+    @media print{ .btns,.hint,.footer{display:none !important} body{background:#fff;padding:0} .container{max-width:100%;margin:0} .card{border:none;box-shadow:none;border-radius:0} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="cardRoot">
+      <h1>CAIT – Instabilité chronique de la cheville (Bilatéral)</h1>
+      <p class="hint">Q1 à Q9. 1 réponse par question et par côté.</p>
+
+      <form id="caitForm">
+        <h2>Informations patient</h2>
+        <div class="row">
+          <div class="field">
+            <label for="nom">Nom <span style="color:#ef4444">*</span></label>
+            <input id="nom" name="nom" type="text" required />
+          </div>
+          <div class="field">
+            <label for="prenom">Prénom <span style="color:#ef4444">*</span></label>
+            <input id="prenom" name="prenom" type="text" required />
+          </div>
+          <div class="field">
+            <label for="age">Âge</label>
+            <input id="age" name="age" type="number" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label for="dateBilan">Date du bilan</label>
+            <input id="dateBilan" name="dateBilan" type="date" />
+          </div>
+        </div>
+
+        <h2>Questionnaire</h2>
+        <div id="questionsWrapper"></div>
+
+        <div class="scores">
+          <div class="score-box">
+            <div>
+              <div class="pill">Score Gauche</div>
+              <div id="scoreLabelG" class="hint">Calcul auto</div>
+            </div>
+            <div style="font-size:28px;font-weight:800" id="scoreG">0</div>
+          </div>
+          <div class="score-box">
+            <div>
+              <div class="pill">Score Droite</div>
+              <div id="scoreLabelD" class="hint">Calcul auto</div>
+            </div>
+            <div style="font-size:28px;font-weight:800" id="scoreD">0</div>
+          </div>
+        </div>
+
+        <div id="formError" class="error">Veuillez répondre à chaque question pour <strong>Gauche</strong> et <strong>Droite</strong>.</div>
+
+        <div class="btns">
+          <button type="button" class="btn-secondary" id="btnCalcul">Calculer les scores</button>
+          <button type="button" class="btn-primary" id="btnShare" disabled>Partager (PDF)</button>
+          <button type="button" class="btn-secondary" id="btnDownload" disabled>Télécharger (PDF)</button>
+          <button type="button" class="btn-secondary" id="btnPreview" disabled>Afficher (PDF)</button>
+          <button type="reset" class="btn-reset">Réinitialiser</button>
+        </div>
+
+        <div class="footer">Le PDF généré reproduit exactement le questionnaire affiché (pagination auto).</div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const QUESTIONS = [
+      { id:"q1", label:"1. J’ai des douleurs à la cheville", options:[
+        {label:"Jamais",score:5},{label:"Quand je fais du sport",score:4},{label:"Quand je cours sur des surfaces irrégulières",score:3},
+        {label:"Quand je cours sur des surfaces planes",score:2},{label:"Quand je marche sur des surfaces irrégulières",score:1},{label:"Quand je marche sur des surfaces planes",score:0}
+      ]},
+      { id:"q2", label:"2. Ma cheville me semble INSTABLE quand", options:[
+        {label:"Jamais",score:4},{label:"Parfois quand je fais du sport (pas à chaque fois)",score:3},{label:"À chaque fois que je fais du sport",score:2},
+        {label:"Parfois lors d’activités quotidiennes",score:1},{label:"Fréquemment lors d’activités quotidiennes",score:0}
+      ]},
+      { id:"q3", label:"3. À quelle fréquence votre cheville se « dérobe » (lâche) ?", options:[
+        {label:"Jamais",score:3},{label:"Parfois quand je cours",score:2},{label:"Souvent quand je cours",score:1},{label:"Quand je marche",score:0}
+      ]},
+      { id:"q4", label:"4. Selon la vitesse/occasion : la cheville lâche", options:[
+        {label:"Jamais",score:3},{label:"Si je vais vite",score:2},{label:"Occasionnellement",score:1},{label:"Toujours",score:0}
+      ]},
+      { id:"q5", label:"5. Position du pied et instabilité", options:[
+        {label:"Jamais",score:2},{label:"Quand je suis sur pointe de pied",score:1},{label:"Quand j'ai le pied plat",score:0}
+      ]},
+      { id:"q6", label:"6. Sauts / sautillements et instabilité", options:[
+        {label:"Jamais",score:3},{label:"Je sautille d'un côté à l'autre",score:2},{label:"Je sautille sur place",score:1},{label:"Je saute",score:0}
+      ]},
+      { id:"q7", label:"7. Instabilité selon le terrain/mode de déplacement", options:[
+        {label:"Jamais",score:4},{label:"Quand je cours sur des surfaces irrégulières",score:3},{label:"Quand je trottine sur des surfaces irrégulières",score:2},
+        {label:"Quand je marche sur des surfaces irrégulières",score:1},{label:"Quand je marche sur des surfaces planes",score:0}
+      ]},
+      { id:"q8", label:"8. HABITUELLEMENT, quand ma cheville commence à se tordre, je peux l’arrêter", options:[
+        {label:"Immédiatement",score:3},{label:"Souvent",score:2},{label:"Parfois",score:1},{label:"Jamais",score:0},{label:"Je ne me suis jamais tordu la cheville",score:3}
+      ]},
+      { id:"q9", label:"9. Après un incident HABITUEL de torsion de cheville, ma cheville revient à la « normale »", options:[
+        {label:"Presque immédiatement",score:3},{label:"En moins d'une journée",score:2},{label:"En un à deux jours",score:1},{label:"En plus de 2 jours",score:0},
+        {label:"Je ne me suis jamais tordu la cheville",score:3}
+      ]}
+    ];
+
+    const wrapper = document.getElementById('questionsWrapper');
+    let SCORES_CALCULATED = false;
+
+    function renderQuestions(){
+      wrapper.innerHTML = '';
+      QUESTIONS.forEach(q => {
+        const block = document.createElement('div');
+        block.className = 'question';
+
+        const title = document.createElement('div');
+        title.className = 'q-title';
+        title.textContent = q.label + ' *';
+
+        const grid = document.createElement('div');
+        grid.className = 'side-grid';
+
+        // Gauche
+        const left = document.createElement('fieldset'); left.className = 'side';
+        const legL = document.createElement('legend'); legL.textContent = 'Gauche';
+        const choicesL = document.createElement('div'); choicesL.className = 'choices';
+        q.options.forEach((opt, i) => {
+          const id = `${q.id}_G_${i}`;
+          const line = document.createElement('div');
+          const input = document.createElement('input');
+          input.type = 'radio'; input.name = `${q.id}_G`; input.id = id; input.value = opt.label; input.setAttribute('data-score', opt.score); input.required = true;
+          const lab = document.createElement('label'); lab.setAttribute('for', id); lab.textContent = opt.label;
+          line.appendChild(input); line.appendChild(lab); choicesL.appendChild(line);
+        });
+        left.appendChild(legL); left.appendChild(choicesL);
+
+        // Droite
+        const right = document.createElement('fieldset'); right.className = 'side';
+        const legR = document.createElement('legend'); legR.textContent = 'Droite';
+        const choicesR = document.createElement('div'); choicesR.className = 'choices';
+        q.options.forEach((opt, i) => {
+          const id = `${q.id}_D_${i}`;
+          const line = document.createElement('div');
+          const input = document.createElement('input');
+          input.type = 'radio'; input.name = `${q.id}_D`; input.id = id; input.value = opt.label; input.setAttribute('data-score', opt.score); input.required = true;
+          const lab = document.createElement('label'); lab.setAttribute('for', id); lab.textContent = opt.label;
+          line.appendChild(input); line.appendChild(lab); choicesR.appendChild(line);
+        });
+        right.appendChild(legR); right.appendChild(choicesR);
+
+        grid.appendChild(left); grid.appendChild(right);
+        block.appendChild(title); block.appendChild(grid);
+        wrapper.appendChild(block);
+      });
+
+      // Sanity check
+      if (wrapper.children.length !== 9) {
+        const err = document.createElement('div');
+        err.className = 'error'; err.style.display = 'block';
+        err.textContent = "Erreur d’affichage : 9 questions attendues, trouvé " + wrapper.children.length + ".";
+        wrapper.appendChild(err);
+      }
+    }
+    renderQuestions();
+
+    function validateAnswers(){
+      for (let i=1;i<=9;i++){
+        const g = document.querySelector(`input[name="q${i}_G"]:checked`);
+        const d = document.querySelector(`input[name="q${i}_D"]:checked`);
+        if (!g || !d) {
+          const err = document.getElementById('formError');
+          err.style.display = 'block';
+          err.textContent = 'Veuillez répondre à chaque question pour Gauche et Droite avant de calculer les scores.';
+          return false;
+        }
+      }
+      const err = document.getElementById('formError');
+      err.style.display = 'none';
+      return true;
+    }
+
+    function computeScores(){
+      if (!validateAnswers()) return null;
+      let totalG = 0, totalD = 0;
+      for (let i=1;i<=9;i++){
+        const g = document.querySelector(`input[name="q${i}_G"]:checked`);
+        const d = document.querySelector(`input[name="q${i}_D"]:checked`);
+        totalG += Number(g.getAttribute('data-score'));
+        totalD += Number(d.getAttribute('data-score'));
+      }
+      document.getElementById('scoreG').textContent = totalG;
+      document.getElementById('scoreD').textContent = totalD;
+      return { totalG, totalD, total: totalG + totalD };
+    }
+
+    document.getElementById('btnCalcul').addEventListener('click', () => {
+      const res = computeScores();
+      if (!res) return;
+      document.getElementById('scoreLabelG').textContent = 'Calcul actualisé';
+      document.getElementById('scoreLabelD').textContent = 'Calcul actualisé';
+      SCORES_CALCULATED = true;
+      document.getElementById('btnShare').disabled = false;
+      document.getElementById('btnDownload').disabled = false;
+      document.getElementById('btnPreview').disabled = false;
+    });
+
+    // PDF (html2canvas + jsPDF, pagination)
+    async function buildPdfBlobFromElement(el){
+      const originalShadow = el.style.boxShadow; el.style.boxShadow = 'none';
+      const originalBg = document.body.style.background; document.body.style.background = '#ffffff';
+      window.scrollTo(0,0);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const canvas = await html2canvas(el, { scale: 1.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      el.style.boxShadow = originalShadow; document.body.style.background = originalBg;
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 24;
+
+      const imgWidth = pageWidth - margin*2;
+      const pxPerPt = canvas.width / imgWidth;
+      const pageHeightPx = (pageHeight - margin*2) * pxPerPt;
+
+      let sY = 0, pageIndex = 0;
+      while (sY < canvas.height) {
+        const sliceHeight = Math.min(pageHeightPx, canvas.height - sY);
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = canvas.width; pageCanvas.height = sliceHeight;
+        const ctx = pageCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,pageCanvas.width,pageCanvas.height);
+        ctx.drawImage(canvas, 0, sY, canvas.width, sliceHeight, 0, 0, pageCanvas.width, pageCanvas.height);
+        const imgData = pageCanvas.toDataURL('image/jpeg', 0.95);
+        if (pageIndex > 0) pdf.addPage();
+        const hPt = sliceHeight / pxPerPt;
+        pdf.addImage(imgData, 'JPEG', margin, margin, imgWidth, hPt, undefined, 'FAST');
+        sY += sliceHeight; pageIndex++;
+      }
+      return pdf.output('blob');
+    }
+
+    async function getPdfBlob(){
+      if (!SCORES_CALCULATED) { alert('Veuillez d’abord cliquer sur « Calculer les scores ».'); throw new Error('no calc'); }
+      const root = document.getElementById('cardRoot');
+      return await buildPdfBlobFromElement(root);
+    }
+
+    function safeDownloadBlob(filename, blob){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display='none';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+    }
+
+    document.getElementById('btnDownload').addEventListener('click', async () => {
+      try {
+        const blob = await getPdfBlob();
+        const nom = document.getElementById('nom').value.trim() || 'Patient';
+        const prenom = document.getElementById('prenom').value.trim() || '';
+        const filename = `CAIT_${nom}_${prenom}.pdf`.replace(/\\s+/g,'_');
+        safeDownloadBlob(filename, blob);
+      } catch(e){}
+    });
+
+    document.getElementById('btnPreview').addEventListener('click', async () => {
+      try {
+        const blob = await getPdfBlob();
+        const url = URL.createObjectURL(blob);
+        const w = window.open(url, '_blank');
+        if (!w) safeDownloadBlob('CAIT.pdf', blob);
+        else setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } catch(e){}
+    });
+
+    document.getElementById('btnShare').addEventListener('click', async () => {
+      try {
+        const blob = await getPdfBlob();
+        const nom = document.getElementById('nom').value.trim() || 'Patient';
+        const prenom = document.getElementById('prenom').value.trim() || '';
+        const filename = `CAIT_${nom}_${prenom}.pdf`.replace(/\\s+/g,'_');
+        const file = new File([blob], filename, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Questionnaire CAIT', text: 'Questionnaire CAIT – PDF' });
+        } else {
+          safeDownloadBlob(filename, blob);
+          alert("Partage natif indisponible. Le PDF a été téléchargé.");
+        }
+      } catch(e){}
+    });
+  });
+  </script>
+</body>
+</html>
